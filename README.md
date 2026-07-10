@@ -214,3 +214,5 @@ npm --workspace apps/guardian-ui run tauri build
 - 新平台能力必须先更新 `PlatformCapabilities`，再连接 UI。
 - 不把占位接口描述成已支持功能。
 - 不添加网络请求、统计 SDK 或无关权限。
+
+_本项目使用**Codex ChatGPT5.5**制作_
