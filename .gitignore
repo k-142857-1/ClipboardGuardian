@@ -1,0 +1,11 @@
+/target/
+/node_modules/
+/apps/guardian-ui/node_modules/
+/apps/guardian-ui/dist/
+/apps/guardian-ui/src-tauri/target/
+/apps/guardian-ui/src-tauri/gen/
+*.log
+*.tmp
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

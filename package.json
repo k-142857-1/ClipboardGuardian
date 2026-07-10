@@ -1,0 +1,14 @@
+{
+  "name": "clipboard-guardian",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/guardian-ui"
+  ],
+  "scripts": {
+    "dev": "npm --workspace apps/guardian-ui run dev",
+    "build": "npm --workspace apps/guardian-ui run build",
+    "typecheck": "npm --workspace apps/guardian-ui run typecheck",
+    "tauri": "npm --workspace apps/guardian-ui run tauri"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/clipboard-guardian/config.schema.json",
+  "title": "Clipboard Guardian Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["protection_enabled", "default_clear_seconds", "local_event_history_enabled"],
+  "properties": {
+    "protection_enabled": { "type": "boolean" },
+    "default_clear_seconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+    "local_event_history_enabled": { "type": "boolean" }
+  }
+}

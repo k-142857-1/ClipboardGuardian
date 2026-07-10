@@ -1,0 +1,79 @@
+[
+  {
+    "id": "builtin.bank_card_luhn",
+    "name": "银行卡候选格式",
+    "description": "检测 13 到 19 位数字候选并使用 Luhn 校验减少误报。",
+    "enabled": true,
+    "priority": 80,
+    "matcher": { "type": "builtin", "name": "bank_card_luhn" },
+    "conditions": { "content_types": ["text"], "max_length": 65536, "case_sensitive": false },
+    "action": { "type": "ask_user" },
+    "risk_level": "high"
+  },
+  {
+    "id": "builtin.jwt",
+    "name": "JWT 格式",
+    "description": "识别三段式 Base64URL token 样式。",
+    "enabled": true,
+    "priority": 70,
+    "matcher": { "type": "builtin", "name": "jwt" },
+    "conditions": { "content_types": ["text"], "max_length": 32768, "case_sensitive": true },
+    "action": { "type": "mask", "preserve_start": 6, "preserve_end": 4, "replacement": "••••" },
+    "risk_level": "high"
+  },
+  {
+    "id": "builtin.pem_private_key",
+    "name": "PEM 私钥头",
+    "description": "识别 PEM 私钥块头部。",
+    "enabled": true,
+    "priority": 100,
+    "matcher": { "type": "builtin", "name": "pem_private_key" },
+    "conditions": { "content_types": ["text"], "max_length": 65536, "case_sensitive": true },
+    "action": { "type": "clear_immediately" },
+    "risk_level": "critical"
+  },
+  {
+    "id": "builtin.api_key_prefix",
+    "name": "常见 API Key 前缀",
+    "description": "识别常见服务的密钥前缀示例。",
+    "enabled": true,
+    "priority": 90,
+    "matcher": { "type": "builtin", "name": "api_key_prefix" },
+    "conditions": { "content_types": ["text"], "max_length": 32768, "case_sensitive": true },
+    "action": { "type": "mask", "preserve_start": 4, "preserve_end": 4, "replacement": "••••" },
+    "risk_level": "high"
+  },
+  {
+    "id": "builtin.database_url",
+    "name": "数据库连接字符串",
+    "description": "识别常见数据库 URL 格式。",
+    "enabled": true,
+    "priority": 95,
+    "matcher": { "type": "builtin", "name": "database_url" },
+    "conditions": { "content_types": ["text"], "max_length": 65536, "case_sensitive": false },
+    "action": { "type": "clear_after", "seconds": 15 },
+    "risk_level": "critical"
+  },
+  {
+    "id": "builtin.ipv4",
+    "name": "IPv4 地址",
+    "description": "识别 IPv4 地址，作为低风险元数据提示。",
+    "enabled": true,
+    "priority": 20,
+    "matcher": { "type": "builtin", "name": "ipv4" },
+    "conditions": { "content_types": ["text"], "max_length": 32768, "case_sensitive": false },
+    "action": { "type": "notify" },
+    "risk_level": "low"
+  },
+  {
+    "id": "builtin.email",
+    "name": "电子邮箱",
+    "description": "识别邮箱地址，默认只提醒。",
+    "enabled": true,
+    "priority": 30,
+    "matcher": { "type": "builtin", "name": "email" },
+    "conditions": { "content_types": ["text"], "max_length": 32768, "case_sensitive": false },
+    "action": { "type": "notify" },
+    "risk_level": "medium"
+  }
+]
