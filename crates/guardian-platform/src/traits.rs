@@ -19,6 +19,69 @@ pub trait ClipboardAdapter {
     fn capabilities(&self) -> PlatformCapabilities;
 }
 
+/// Stable adapter type used by higher layers before a platform implementation
+/// is selected. It delegates to the current desktop adapter and therefore keeps
+/// unsupported operations explicit during phase 1.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct CurrentPlatformClipboardAdapter;
+
+impl ClipboardAdapter for CurrentPlatformClipboardAdapter {
+    fn read(&self) -> Result<ClipboardItem, ClipboardError> {
+        #[cfg(target_os = "windows")]
+        {
+            return crate::windows::WindowsClipboardAdapter.read();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            return crate::macos::MacosClipboardAdapter.read();
+        }
+        #[cfg(target_os = "linux")]
+        {
+            return crate::linux::LinuxClipboardAdapter.read();
+        }
+        #[allow(unreachable_code)]
+        Err(ClipboardError::Unsupported("current platform clipboard read"))
+    }
+
+    fn write(&self, item: &ClipboardItem) -> Result<(), ClipboardError> {
+        #[cfg(target_os = "windows")]
+        {
+            return crate::windows::WindowsClipboardAdapter.write(item);
+        }
+        #[cfg(target_os = "macos")]
+        {
+            return crate::macos::MacosClipboardAdapter.write(item);
+        }
+        #[cfg(target_os = "linux")]
+        {
+            return crate::linux::LinuxClipboardAdapter.write(item);
+        }
+        #[allow(unreachable_code)]
+        Err(ClipboardError::Unsupported("current platform clipboard write"))
+    }
+
+    fn clear(&self) -> Result<(), ClipboardError> {
+        #[cfg(target_os = "windows")]
+        {
+            return crate::windows::WindowsClipboardAdapter.clear();
+        }
+        #[cfg(target_os = "macos")]
+        {
+            return crate::macos::MacosClipboardAdapter.clear();
+        }
+        #[cfg(target_os = "linux")]
+        {
+            return crate::linux::LinuxClipboardAdapter.clear();
+        }
+        #[allow(unreachable_code)]
+        Err(ClipboardError::Unsupported("current platform clipboard clear"))
+    }
+
+    fn capabilities(&self) -> PlatformCapabilities {
+        crate::current_platform_capabilities()
+    }
+}
+
 pub trait ClipboardListener {
     fn is_supported(&self) -> bool;
     fn start(&self) -> Result<(), ClipboardError>;
@@ -57,7 +120,11 @@ impl Default for MockClipboardAdapter {
 
 impl ClipboardAdapter for MockClipboardAdapter {
     fn read(&self) -> Result<ClipboardItem, ClipboardError> {
-        self.item.lock().map_err(|_| ClipboardError::OperationFailed)?.clone().ok_or(ClipboardError::Empty)
+        self.item
+            .lock()
+            .map_err(|_| ClipboardError::OperationFailed)?
+            .clone()
+            .ok_or(ClipboardError::Empty)
     }
 
     fn write(&self, item: &ClipboardItem) -> Result<(), ClipboardError> {

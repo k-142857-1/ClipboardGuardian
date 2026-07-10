@@ -5,4 +5,7 @@ pub mod traits;
 pub mod windows;
 
 pub use capabilities::current_platform_capabilities;
-pub use traits::{ClipboardAdapter, ClipboardError, ClipboardListener, MockClipboardAdapter};
+pub use traits::{
+    ClipboardAdapter, ClipboardError, ClipboardListener, CurrentPlatformClipboardAdapter,
+    MockClipboardAdapter,
+};

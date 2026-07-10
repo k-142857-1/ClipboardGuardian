@@ -1,0 +1,11 @@
+[package]
+name = "guardian-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+guardian-core.workspace = true
+guardian-platform.workspace = true
+guardian-storage.workspace = true
+thiserror.workspace = true

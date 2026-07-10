@@ -1,24 +1,32 @@
-use guardian_core::{ClipboardItem, PlatformCapabilities, ProtectionDecision, Rule};
+use guardian_core::{PlatformCapabilities, ProtectionDecision, Rule};
+use guardian_platform::CurrentPlatformClipboardAdapter;
+use guardian_service::ProtectionCoordinator;
+use guardian_storage::GuardianConfig;
 
 pub struct GuardianState {
-    default_rules: Vec<Rule>,
+    coordinator: ProtectionCoordinator<CurrentPlatformClipboardAdapter>,
     capabilities: PlatformCapabilities,
 }
 
 impl GuardianState {
     pub fn new() -> Self {
+        let rules = guardian_rules::default_rules();
         Self {
-            default_rules: guardian_rules::default_rules(),
+            coordinator: ProtectionCoordinator::new(
+                guardian_rules::engine_from_rules(rules),
+                CurrentPlatformClipboardAdapter,
+                GuardianConfig::default(),
+            ),
             capabilities: guardian_platform::current_platform_capabilities(),
         }
     }
 
     pub fn scan_text(&self, text: &str) -> ProtectionDecision {
-        guardian_rules::engine_from_rules(self.default_rules.clone()).scan(&ClipboardItem::text(text))
+        self.coordinator.scan_text(text)
     }
 
     pub fn default_rules(&self) -> Vec<Rule> {
-        self.default_rules.clone()
+        self.coordinator.rules().to_vec()
     }
 
     pub fn capabilities(&self) -> PlatformCapabilities {

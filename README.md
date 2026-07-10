@@ -1,93 +1,136 @@
 # Clipboard Guardian
 
-Clipboard Guardian 是一个跨平台剪贴板安全保护器原型。当前阶段的目标是把 Rust 核心规则引擎、默认规则、平台抽象、Tauri 2 命令和 React 管理界面搭起来，优先保证可测试、易扩展和隐私边界清晰。
+Clipboard Guardian 是一个跨平台剪贴板安全保护器原型。项目使用 Rust 实现与平台无关的规则引擎和保护流程，使用 Tauri 2、React 与 TypeScript 提供统一界面，并为 Windows、macOS、Linux、Android 和 iOS 保留符合系统隐私边界的适配层。
 
-第一版全部在本地处理，不上传剪贴板内容，不接入统计 SDK，不保存原始剪贴板内容。历史记录设计只允许保存事件元数据。
+当前版本全部在本地处理输入，不上传剪贴板内容，不接入网络服务或统计 SDK。项目的首要目标是建立可编译、可测试、易扩展的安全边界，而不是宣称已经具备所有平台的后台监听能力。
 
 ## 当前完成度
 
-已完成：
+已经实现：
 
-- Rust workspace 与分层 crate：核心规则、默认规则、平台抽象、存储占位。
-- `ClipboardItem`、`ProtectionAction`、`Rule`、`RuleMatcher`、`PlatformCapabilities` 等核心模型。
-- 文本标准化、长度限制、规则遍历、匹配计算、动作冲突解决和安全预览。
-- 默认规则：银行卡 Luhn 候选、JWT、PEM 私钥、API Key 前缀、数据库 URL、IPv4、邮箱。
-- JSON 自定义规则加载与验证入口。
-- `MockClipboardAdapter` 和桌面平台适配器骨架。
+- Rust workspace 和按职责拆分的 `guardian-core`、`guardian-rules`、`guardian-platform`、`guardian-service`、`guardian-storage`。
+- 剪贴板项目、风险等级、保护动作、规则、匹配器、平台能力和保护决策等核心模型。
+- Unicode NFKC 标准化、空白折叠、最大扫描长度限制和不暴露完整原文的安全预览。
+- Exact、Contains、Regex、Builtin 四类匹配器，以及无效正则的逐规则容错。
+- 银行卡候选与 Luhn 校验、JWT、PEM 私钥头、API Key 前缀、数据库 URL、IPv4 和邮箱默认规则。
+- 按动作严格程度、规则优先级、风险等级和规则 ID 进行确定性冲突处理。
+- JSON 自定义规则反序列化、运行时校验和 JSON Schema。
+- `MockClipboardAdapter`、当前平台分派适配器和明确返回 `Unsupported` 的桌面适配骨架。
+- `ProtectionCoordinator`：统一完成读取、扫描以及立即动作的编排；Mask、Replace、ClearImmediately 可通过任意实现了 `ClipboardAdapter` 的适配器执行。
 - Tauri 命令：`scan_text`、`get_default_rules`、`validate_rule`、`get_platform_capabilities`。
-- React + TypeScript 中文界面：概览、规则、历史、设置。
-- Android Kotlin 与 iOS Swift 移动端占位骨架。
+- React 中文界面：概览、规则、历史和设置页面；浏览器模式使用明确标记的本地演示数据。
+- Kotlin 和 Swift 移动端适配骨架。
 
-尚未完成：
+尚未实现：
 
-- 真实 Windows、macOS、Linux 系统剪贴板读写和监听。
-- 系统托盘、系统通知、延时清除调度器。
+- Windows、macOS、Linux 的真实系统剪贴板读写、清除和事件监听。
+- 系统托盘、系统通知、用户确认窗口和延时清除调度器。
+- `ClearAfter` 的定时执行与“剪贴板已变化则取消清除”保护。
+- 程序自身写入剪贴板后的循环触发防护。
+- 设置、自定义规则和历史元数据的持久化。
+- Rules 页面中的自定义规则编辑，History 页面中的真实事件，Settings 页面与 Rust 配置的双向同步。
 - Android/iOS 原生插件与 Rust 核心的实际桥接。
-- 安全配置持久化、导入导出和完整历史数据库。
-- 生产级安装包图标、签名和发布流程。
+- 安装包图标、代码签名、发布流水线和多平台真机验收。
 
-## 架构说明
+## 架构与数据流
 
-核心原则是把规则引擎与平台 API 隔离：
+项目将“判断内容”和“访问系统”严格分开：
 
-- `guardian-core` 不读取、不写入系统剪贴板，只处理输入模型并返回决策。
-- `guardian-rules` 提供默认规则、内置匹配器和自定义规则验证。
-- `guardian-platform` 只定义剪贴板适配与能力模型，第一阶段仅提供 Mock 和明确的 Unsupported 骨架。
-- `guardian-storage` 只保留配置和事件元数据模型，不保存剪贴板原文。
-- `apps/guardian-ui` 通过 Tauri 命令访问 Rust 能力，React 组件只调用 `guardian-api.ts`。
+```text
+React 页面
+    │
+    ▼
+guardian-api.ts
+    │ Tauri invoke
+    ▼
+Tauri commands / GuardianState
+    │
+    ▼
+ProtectionCoordinator
+    ├── RuleEngine：纯规则计算，不访问系统剪贴板
+    ├── ClipboardAdapter：读取、写入、清除和能力声明
+    ├── GuardianConfig：保护开关和默认设置
+    └── 后续接入 EventStore / Scheduler / Notification
+```
 
-动作严格程度集中定义在 `crates/guardian-core/src/decision.rs`：
+`guardian-core` 不依赖 Tauri 和操作系统 API。`guardian-platform` 不决定内容是否敏感。`guardian-service` 负责把核心决策转换成平台动作，但不会把原始剪贴板内容放入返回结果。Tauri 层只负责应用生命周期、状态和命令桥接。
+
+动作严格程度集中定义为：
 
 ```text
 Allow < Notify < AskUser < Mask < Replace < ClearAfter < ClearImmediately
 ```
 
-## 文件结构
+当前协调层对动作的处理如下：
 
-```text
-.
-├── Cargo.toml
-├── package.json
-├── apps/guardian-ui/
-│   ├── src/
-│   └── src-tauri/
-├── crates/
-│   ├── guardian-core/
-│   ├── guardian-rules/
-│   ├── guardian-platform/
-│   └── guardian-storage/
-├── plugins/clipboard-guardian/
-├── schemas/
-└── tests/
-```
+| 动作 | 当前行为 |
+| --- | --- |
+| `Allow` | 不修改剪贴板 |
+| `Notify` | 返回“需要通知”的执行计划，尚未发送系统通知 |
+| `AskUser` | 返回“需要用户确认”的执行计划，尚未显示确认窗口 |
+| `Mask` | 通过适配器将文本替换为保留首尾字符的脱敏结果 |
+| `Replace` | 通过适配器写入规则指定的替换文本 |
+| `ClearAfter` | 返回延时清除计划，尚未启动定时器 |
+| `ClearImmediately` | 立即调用适配器清除剪贴板 |
+
+## 项目结构概览
+
+这里只说明根目录文件和一级目录的职责。子目录中的具体文件以代码和模块注释为准，避免 README 随内部重构频繁失效。
+
+### 根目录文件
+
+| 路径 | 用途 |
+| --- | --- |
+| `Cargo.toml` | Rust workspace 清单，统一成员、版本、许可证和共享依赖。 |
+| `package.json` | npm workspace 清单，提供开发、类型检查、前端构建和 Tauri 命令。 |
+| `package-lock.json` | 锁定前端依赖树，保证本地与 CI 安装结果一致。 |
+| `README.md` | 记录项目状态、架构、安全约束、运行方式和开发路线。 |
+| `LICENSE` | 项目许可证正文。 |
+| `.gitignore` | 排除依赖、编译产物、日志和本地临时文件。 |
+| `rustfmt.toml` | Rust 代码格式化规则。 |
+
+### 一级目录
+
+| 目录 | 用途 |
+| --- | --- |
+| `apps/` | 可运行应用。目前包含 Tauri 2 + React 客户端和对应的 Rust 后端入口。 |
+| `crates/` | Rust 业务模块，分别承担核心模型与规则、默认规则、平台抽象、服务编排和存储模型职责。 |
+| `plugins/` | Android 与 iOS 原生桥接骨架；当前尚未与 Rust 核心实际接通。 |
+| `schemas/` | 自定义规则和配置的 JSON Schema。 |
+| `tests/` | 仓库级测试夹具和跨模块集成测试预留目录。 |
+
+### 生成内容
+
+`node_modules/`、`apps/guardian-ui/dist/`、`target/`、Tauri 生成文件和 TypeScript 构建缓存都可以重新生成，不属于业务源码，不应手工维护。
 
 ## 环境要求
 
 - Node.js 24 或兼容版本。
 - npm 11 或兼容版本。
-- Rust stable 与 Cargo。
-- Tauri 2 构建所需的系统依赖。
-- 目标平台原生工具链：Windows WebView2、macOS Xcode tools、Linux WebKitGTK，移动端还需要 Android Studio 或 Xcode。
+- Rust stable、`rustc` 和 `cargo`。
+- Tauri 2 在目标系统上的构建依赖。
+- Windows：WebView2 和 MSVC 构建工具。
+- macOS/iOS：Xcode command line tools；移动端开发需要完整 Xcode。
+- Linux：发行版对应的 WebKitGTK、GTK 和系统构建依赖。
+- Android：Android Studio、SDK、NDK 和符合 Tauri 2 要求的 Java/Kotlin 环境。
 
-## 安装依赖
+项目不会自动进行全局工具安装。如果缺少 Rust 或平台 SDK，请先安装对应官方工具链，再执行验证命令。
+
+## 安装与运行
+
+安装前端依赖：
 
 ```bash
 npm install
 ```
 
-Rust 依赖由 Cargo 在首次检查或构建时解析：
-
-```bash
-cargo check --workspace
-```
-
-## 开发运行
-
-前端浏览器预览：
+浏览器界面预览：
 
 ```bash
 npm run dev
 ```
+
+浏览器预览不会访问系统剪贴板，只运行 `guardian-api.ts` 中的本地演示 fallback。
 
 Tauri 桌面开发：
 
@@ -95,9 +138,11 @@ Tauri 桌面开发：
 npm --workspace apps/guardian-ui run tauri dev
 ```
 
-当前真实剪贴板适配尚未实现，浏览器预览和 Tauri 界面主要用于调试规则扫描流程。
+当前真实桌面适配器仍返回 `Unsupported`，所以 Tauri 界面可调用 Rust 文本扫描命令，但不具备后台剪贴板保护。
 
-## Rust 测试
+## 验证命令
+
+Rust 格式、编译与测试：
 
 ```bash
 cargo fmt --check
@@ -105,112 +150,66 @@ cargo check --workspace
 cargo test --workspace
 ```
 
-测试覆盖文本标准化、精确匹配、包含匹配、正则匹配、无效正则容错、Luhn、JWT、冲突优先级、禁用规则、空文本、超长文本、JSON 规则反序列化、Mock 剪贴板和安全预览不泄露原文。
-
-## 前端构建
+前端类型检查与生产构建：
 
 ```bash
 npm run typecheck
 npm run build
 ```
 
-前端在非 Tauri 环境下使用本地 fallback 数据，不访问系统剪贴板。
-
-## Tauri 构建
+Tauri 打包：
 
 ```bash
 npm --workspace apps/guardian-ui run tauri build
 ```
 
-如果当前环境缺少 Rust、Cargo、WebView 或原生 GUI 依赖，Tauri 构建会失败；这不代表核心规则代码设计失败。
+本次实现环境的验证状态：
 
-## 当前平台限制
-
-- Windows、macOS、Linux：只提供适配器骨架，未声明真实后台监听能力。
-- Wayland：必须按系统隐私限制降级，不绕过后台剪贴板访问限制。
-- Android：不使用无障碍服务绕过剪贴板限制，第一阶段只规划前台扫描、安全复制、分享入口和延时清除。
-- iOS/iPadOS：不尝试绕过后台和剪贴板隐私机制，第一阶段只规划用户主动触发的安全粘贴、应用内安全复制和 Share Extension。
-
-## 隐私设计
-
-- 默认不保存原始剪贴板内容。
-- 不把敏感内容写入日志、数据库、错误报告或控制台。
-- 历史记录只保存时间、规则 ID、风险等级和动作。
-- 不使用普通 SHA 哈希冒充安全匿名化。
-- 自写剪贴板后的去重与循环防护会在真实平台适配阶段实现。
-- 清除前的临时恢复内容只能短暂留在内存中。
+- `npm run typecheck`：通过。
+- `npm run build`：通过。
+- `cargo fmt --check`：未执行，当前环境找不到 `cargo`。
+- `cargo check --workspace`：未执行，当前环境找不到 `cargo` 和 `rustc`。
+- `cargo test --workspace`：未执行，原因同上。
+- Tauri 桌面构建：未执行，因为 Rust 工具链缺失。
 
 ## 自定义规则示例
 
 ```json
 {
   "id": "custom.demo-token",
-  "name": "示例 token",
+  "name": "虚构示例 token",
   "enabled": true,
   "priority": 50,
-  "matcher": { "type": "regex", "pattern": "\\bdemo-token-[A-Za-z0-9]{8}\\b" },
+  "matcher": {
+    "type": "regex",
+    "pattern": "\\bdemo-token-[A-Za-z0-9]{8}\\b"
+  },
   "conditions": {
     "content_types": ["text"],
     "max_length": 4096,
     "case_sensitive": true
   },
-  "action": { "type": "mask", "preserve_start": 4, "preserve_end": 2, "replacement": "****" },
+  "action": {
+    "type": "mask",
+    "preserve_start": 4,
+    "preserve_end": 2,
+    "replacement": "****"
+  },
   "risk_level": "medium"
 }
 ```
 
-正则规则必须声明最大扫描长度。虽然 Rust `regex` crate 避免了传统回溯型正则的许多灾难性回溯问题，项目仍然限制扫描长度，避免单条规则造成过高资源消耗。
+正则规则必须限制最大扫描长度。Rust `regex` crate 避免了传统回溯型正则的许多灾难性回溯问题，但长度限制仍用于约束 CPU 和内存消耗。测试和文档只允许使用明显虚构的密钥、账号和个人信息。
 
-## 后续开发路线
+## 隐私与安全约束
 
-### 阶段 1：核心原型
-
-- 数据模型
-- 规则引擎
-- 默认规则
-- JSON 自定义规则
-- Mock 平台
-- 单元测试
-
-### 阶段 2：Windows MVP
-
-- 系统托盘
-- 全局剪贴板事件监听
-- 文本扫描
-- 通知
-- 延时清除
-- 临时暂停和放行
-- 防止自触发循环
-
-### 阶段 3：桌面扩展
-
-- macOS
-- Linux X11
-- Wayland 能力检测和降级
-- HTML、图片和文件剪贴板类型
-- 安全配置存储
-
-### 阶段 4：移动端
-
-- Android 前台扫描、安全复制和分享入口
-- iOS 安全粘贴和 Share Extension
-- 平台能力驱动的 UI
-- 移动端权限与隐私提示
-
-### 阶段 5：高级规则
-
-- AND、OR、NOT 条件组合
-- 允许列表
-- 来源应用条件，仅在平台允许时启用
-- 规则导入导出
-- 规则版本迁移
-- 本地化
-- 性能测试和模糊测试
-
-## 贡献规范
-
-- 不提交真实密钥、真实账号或真实个人信息作为测试数据。
-- 新规则必须说明误报风险和默认动作。
-- 新平台能力必须先更新 `PlatformCapabilities`，再连接 UI。
-- 不把占位接口描述成已支持功能。
-- 不添加网络请求、统计 SDK 或无关权限。
+- 默认不保存原始剪贴板内容。
+- 不把内容写入日志、数据库、错误、通知正文或调试控制台。
+- 不上传内容，不添加网络请求、遥测或统计 SDK。
+- 历史记录只允许时间、规则 ID、风险等级和动作。
+- 普通 SHA 哈希不能被描述为敏感内容的安全匿名化。
+- 自写剪贴板后的去重状态只能短期存在内存中，不能借此建立内容跟踪数据库。
+- 延时清除必须确认剪贴板仍是原目标，不能清除用户后来复制的新内容。
+- 清除前的临时恢复数据只能短暂留在内存中。
+- Android、iOS 和 Wayland 不支持的能力必须在 `PlatformCapabilities` 和 UI 中明确降级。
+- 不申请与当前功能无关的 Tauri 或系统权限。

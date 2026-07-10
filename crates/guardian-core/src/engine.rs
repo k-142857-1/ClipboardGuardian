@@ -76,7 +76,7 @@ impl RuleEngine {
 
         if raw_text.len() > self.config.max_scan_bytes {
             return ProtectionDecision {
-                allowed: false,
+                allowed: true,
                 risk_level: RiskLevel::Low,
                 action: ProtectionAction::Notify,
                 matched_rules: Vec::new(),
@@ -306,10 +306,13 @@ mod tests {
 
     #[test]
     fn overlong_text_returns_notify_without_preview() {
-        let engine =
-            RuleEngine::new(Vec::new()).with_config(EngineConfig { max_scan_bytes: 8, regex_max_chars: 8 });
+        let engine = RuleEngine::new(Vec::new()).with_config(EngineConfig {
+            max_scan_bytes: 8,
+            regex_max_chars: 8,
+        });
         let decision = engine.scan(&ClipboardItem::text("this text is intentionally too long"));
         assert_eq!(decision.action, ProtectionAction::Notify);
+        assert!(decision.allowed);
         assert!(decision.safe_preview.is_none());
     }
 

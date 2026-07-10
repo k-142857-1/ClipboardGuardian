@@ -17,3 +17,22 @@ pub fn safe_preview(input: &str) -> String {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalization_applies_nfkc_and_collapses_whitespace() {
+        assert_eq!(normalize_text("  ｄｅｍｏ\t token\n"), "demo token");
+    }
+
+    #[test]
+    fn safe_preview_never_returns_short_source_verbatim() {
+        let source = "abc";
+        let preview = safe_preview(source);
+
+        assert_ne!(preview, source);
+        assert!(!preview.contains(source));
+    }
+}
