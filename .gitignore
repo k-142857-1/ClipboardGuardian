@@ -1,4 +1,5 @@
 /target/
+/release/
 /node_modules/
 /apps/guardian-ui/node_modules/
 /apps/guardian-ui/dist/

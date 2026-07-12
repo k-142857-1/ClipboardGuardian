@@ -5,6 +5,7 @@ import type {
   Rule,
   RuleValidationResponse
 } from "../types/guardian";
+import { loadCustomRules } from "./local-data";
 
 declare global {
   interface Window {
@@ -16,10 +17,11 @@ const runningInTauri = () =>
   typeof window !== "undefined" && typeof window.__TAURI_INTERNALS__ !== "undefined";
 
 export async function scanText(text: string): Promise<ProtectionDecision> {
+  const customRules = await loadCustomRules();
   if (runningInTauri()) {
-    return invoke<ProtectionDecision>("scan_text", { text });
+    return invoke<ProtectionDecision>("scan_text", { text, customRules });
   }
-  return fallbackScan(text);
+  return fallbackScan(text, customRules);
 }
 
 export async function getDefaultRules(): Promise<Rule[]> {
@@ -34,10 +36,24 @@ export async function validateRule(rule: Rule): Promise<RuleValidationResponse> 
     return invoke<RuleValidationResponse>("validate_rule", { rule });
   }
 
-  const issues = [
+  const issues: RuleValidationResponse["issues"] = [
     !rule.id.trim() ? { field: "id", message: "规则 ID 不能为空" } : null,
-    !rule.name.trim() ? { field: "name", message: "规则名称不能为空" } : null
-  ].filter(Boolean) as RuleValidationResponse["issues"];
+    !rule.id.startsWith("custom.")
+      ? { field: "id", message: "自定义规则 ID 必须以 custom. 开头" }
+      : null,
+    !rule.name.trim() ? { field: "name", message: "规则名称不能为空" } : null,
+    matcherValue(rule).trim().length === 0
+      ? { field: "matcher", message: "匹配内容不能为空" }
+      : null
+  ].filter((issue): issue is NonNullable<typeof issue> => issue !== null);
+
+  if (rule.matcher.type === "regex") {
+    try {
+      new RegExp(rule.matcher.pattern);
+    } catch {
+      issues.push({ field: "matcher.pattern", message: "正则表达式无效" });
+    }
+  }
 
   return { valid: issues.length === 0, issues };
 }
@@ -92,10 +108,10 @@ const fallbackRules: Rule[] = [
   }
 ];
 
-function fallbackScan(text: string): ProtectionDecision {
+function fallbackScan(text: string, customRules: Rule[]): ProtectionDecision {
   const normalized = text.trim().replace(/\s+/g, " ");
-  const matched = fallbackRules.filter((rule) => {
-    if (!normalized) return false;
+  const matched = [...fallbackRules, ...customRules].filter((rule) => {
+    if (!rule.enabled || !normalized) return false;
     if (rule.id === "builtin.jwt") {
       return /\b[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}\b/.test(normalized);
     }
@@ -105,7 +121,7 @@ function fallbackScan(text: string): ProtectionDecision {
     if (rule.id === "builtin.email") {
       return /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(normalized);
     }
-    return false;
+    return customRuleMatches(rule, normalized);
   });
 
   if (matched.length === 0) {
@@ -120,10 +136,17 @@ function fallbackScan(text: string): ProtectionDecision {
     };
   }
 
-  const strongest = matched.find((rule) => rule.id === "builtin.database_url") ?? matched[0];
+  const strongest = [...matched].sort(
+    (left, right) =>
+      actionSeverity(right.action.type) - actionSeverity(left.action.type) ||
+      right.priority - left.priority
+  )[0];
+  const riskLevel = [...matched].sort(
+    (left, right) => riskSeverity(right.risk_level) - riskSeverity(left.risk_level)
+  )[0].risk_level;
   return {
-    allowed: strongest.action.type === "notify",
-    risk_level: strongest.risk_level,
+    allowed: strongest.action.type === "allow" || strongest.action.type === "notify",
+    risk_level: riskLevel,
     action: strongest.action,
     matched_rules: matched.map((rule) => ({
       rule_id: rule.id,
@@ -136,6 +159,56 @@ function fallbackScan(text: string): ProtectionDecision {
     reason: "浏览器预览模式命中本地示例规则",
     evaluation_errors: []
   };
+}
+
+function customRuleMatches(rule: Rule, text: string) {
+  const candidate = rule.conditions.case_sensitive ? text : text.toLocaleLowerCase();
+  switch (rule.matcher.type) {
+    case "exact": {
+      const value = rule.conditions.case_sensitive
+        ? rule.matcher.value
+        : rule.matcher.value.toLocaleLowerCase();
+      return candidate === value;
+    }
+    case "contains": {
+      const value = rule.conditions.case_sensitive
+        ? rule.matcher.value
+        : rule.matcher.value.toLocaleLowerCase();
+      return candidate.includes(value);
+    }
+    case "regex": {
+      if (text.length > (rule.conditions.max_length ?? 16_384)) return false;
+      try {
+        return new RegExp(rule.matcher.pattern, rule.conditions.case_sensitive ? "" : "i").test(text);
+      } catch {
+        return false;
+      }
+    }
+    case "builtin":
+      return false;
+  }
+}
+
+function matcherValue(rule: Rule) {
+  switch (rule.matcher.type) {
+    case "exact":
+    case "contains":
+      return rule.matcher.value;
+    case "regex":
+      return rule.matcher.pattern;
+    case "builtin":
+      return rule.matcher.name;
+  }
+}
+
+function actionSeverity(action: string) {
+  return ["allow", "notify", "ask_user", "mask", "replace", "clear_after", "clear_immediately"].indexOf(
+    action
+  );
+}
+
+function riskSeverity(risk: string) {
+  return ["none", "low", "medium", "high", "critical"].indexOf(risk);
 }
 
 function makeSafePreview(value: string) {

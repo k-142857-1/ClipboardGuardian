@@ -18,8 +18,8 @@ pub enum CustomRuleError {
 }
 
 pub fn load_rules_from_json(input: &str) -> Result<RuleLoadReport, CustomRuleError> {
-    let values: Vec<serde_json::Value> =
-        serde_json::from_str(input).map_err(|error| CustomRuleError::InvalidJson(error.to_string()))?;
+    let values: Vec<serde_json::Value> = serde_json::from_str(input)
+        .map_err(|error| CustomRuleError::InvalidJson(error.to_string()))?;
 
     let mut rules = Vec::new();
     let mut issues = Vec::new();
@@ -30,10 +30,8 @@ pub fn load_rules_from_json(input: &str) -> Result<RuleLoadReport, CustomRuleErr
                 Ok(()) => rules.push(rule),
                 Err(mut rule_issues) => issues.append(&mut rule_issues),
             },
-            Err(error) => issues.push(ValidationIssue {
-                field: "rule".to_string(),
-                message: error.to_string(),
-            }),
+            Err(error) => issues
+                .push(ValidationIssue { field: "rule".to_string(), message: error.to_string() }),
         }
     }
 

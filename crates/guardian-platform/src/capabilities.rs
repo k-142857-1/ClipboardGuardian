@@ -56,7 +56,9 @@ pub fn current_platform_capabilities() -> PlatformCapabilities {
             can_listen_background: false,
             can_notify: false,
             supports_sensitive_clipboard_flag: true,
-            limitations: vec!["Android 后台剪贴板限制属于系统隐私机制，第一阶段仅规划前台能力。".to_string()],
+            limitations: vec![
+                "Android 后台剪贴板限制属于系统隐私机制，第一阶段仅规划前台能力。".to_string()
+            ],
         };
     }
 
@@ -74,5 +76,6 @@ pub fn current_platform_capabilities() -> PlatformCapabilities {
         };
     }
 
+    #[allow(unreachable_code)]
     PlatformCapabilities::conservative("unknown")
 }

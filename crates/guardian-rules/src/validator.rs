@@ -57,10 +57,7 @@ pub fn validate_rule(rule: &Rule) -> Result<(), Vec<ValidationIssue>> {
 }
 
 fn issue(field: &str, message: &str) -> ValidationIssue {
-    ValidationIssue {
-        field: field.to_string(),
-        message: message.to_string(),
-    }
+    ValidationIssue { field: field.to_string(), message: message.to_string() }
 }
 
 #[cfg(test)]
@@ -76,13 +73,8 @@ mod tests {
             description: None,
             enabled: true,
             priority: 1,
-            matcher: RuleMatcher::Regex {
-                pattern: "(".to_string(),
-            },
-            conditions: RuleConditions {
-                max_length: Some(128),
-                ..RuleConditions::default()
-            },
+            matcher: RuleMatcher::Regex { pattern: "(".to_string() },
+            conditions: RuleConditions { max_length: Some(128), ..RuleConditions::default() },
             action: ProtectionAction::Notify,
             risk_level: RiskLevel::Medium,
         };

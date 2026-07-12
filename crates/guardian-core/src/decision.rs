@@ -30,11 +30,8 @@ pub fn resolve_matches(mut matches: Vec<MatchedRule>, safe_preview: String) -> P
 
     matches.sort_by(compare_match);
     let selected = matches.last().expect("matches is not empty").clone();
-    let risk_level = matches
-        .iter()
-        .map(|matched| matched.risk_level)
-        .max()
-        .unwrap_or(RiskLevel::None);
+    let risk_level =
+        matches.iter().map(|matched| matched.risk_level).max().unwrap_or(RiskLevel::None);
 
     ProtectionDecision {
         allowed: matches!(selected.action, ProtectionAction::Allow | ProtectionAction::Notify),

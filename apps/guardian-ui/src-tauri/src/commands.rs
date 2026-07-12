@@ -11,8 +11,12 @@ pub struct RuleValidationResponse {
 }
 
 #[tauri::command]
-pub fn scan_text(text: String, state: State<GuardianState>) -> ProtectionDecision {
-    state.scan_text(&text)
+pub fn scan_text(
+    text: String,
+    custom_rules: Option<Vec<Rule>>,
+    state: State<GuardianState>,
+) -> ProtectionDecision {
+    state.scan_text(&text, custom_rules.unwrap_or_default())
 }
 
 #[tauri::command]
@@ -23,14 +27,8 @@ pub fn get_default_rules(state: State<GuardianState>) -> Vec<Rule> {
 #[tauri::command]
 pub fn validate_rule(rule: Rule) -> RuleValidationResponse {
     match validate_rule_model(&rule) {
-        Ok(()) => RuleValidationResponse {
-            valid: true,
-            issues: Vec::new(),
-        },
-        Err(issues) => RuleValidationResponse {
-            valid: false,
-            issues,
-        },
+        Ok(()) => RuleValidationResponse { valid: true, issues: Vec::new() },
+        Err(issues) => RuleValidationResponse { valid: false, issues },
     }
 }
 

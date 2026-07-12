@@ -31,9 +31,8 @@ mod tests {
 
     #[test]
     fn jwt_format_is_recognized() {
-        let decision = default_engine().scan(&ClipboardItem::text(
-            "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZW1vIn0.signature_demo",
-        ));
+        let decision = default_engine()
+            .scan(&ClipboardItem::text("eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkZW1vIn0.signature_demo"));
         assert!(decision.matched_rules.iter().any(|rule| rule.rule_id == "builtin.jwt"));
     }
 
@@ -48,9 +47,8 @@ mod tests {
 
     #[test]
     fn default_engine_uses_strictest_matching_action() {
-        let decision = default_engine().scan(&ClipboardItem::text(
-            "postgres://demo_user:demo_pass@localhost:5432/demo_db",
-        ));
+        let decision = default_engine()
+            .scan(&ClipboardItem::text("postgres://demo_user:demo_pass@localhost:5432/demo_db"));
         assert!(matches!(
             decision.action,
             ProtectionAction::ClearImmediately | ProtectionAction::ClearAfter { .. }

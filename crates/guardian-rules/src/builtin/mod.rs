@@ -1,6 +1,5 @@
 pub mod bank_card;
 pub mod credentials;
-pub mod identity;
 pub mod network;
 
 use guardian_core::GuardianError;
@@ -14,9 +13,6 @@ pub fn matches_builtin(name: &str, text: &str) -> Result<bool, GuardianError> {
         "database_url" => Ok(credentials::contains_database_url(text)),
         "ipv4" => Ok(network::contains_ipv4(text)),
         "email" => Ok(network::contains_email(text)),
-        "regional_identity_placeholder" => Ok(identity::matches_regional_identity_placeholder(text)),
-        other => Err(GuardianError::UnsupportedBuiltin {
-            name: other.to_string(),
-        }),
+        other => Err(GuardianError::UnsupportedBuiltin { name: other.to_string() }),
     }
 }

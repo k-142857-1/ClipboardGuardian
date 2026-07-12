@@ -2,7 +2,7 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 
 static CARD_CANDIDATE: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"(?x)\b(?:\d[ -]?){13,19}\b").expect("valid card regex"));
+    Lazy::new(|| Regex::new(r"\b\d(?:[ -]?\d){12,18}\b").expect("valid card regex"));
 
 pub fn contains_luhn_card(text: &str) -> bool {
     CARD_CANDIDATE.find_iter(text).any(|candidate| luhn_valid_candidate(candidate.as_str()))

@@ -13,10 +13,7 @@ pub fn contains_email(text: &str) -> bool {
 }
 
 pub fn contains_ipv4(text: &str) -> bool {
-    IPV4_CANDIDATE.find_iter(text).any(|candidate| {
-        candidate
-            .as_str()
-            .split('.')
-            .all(|part| part.parse::<u8>().is_ok())
-    })
+    IPV4_CANDIDATE
+        .find_iter(text)
+        .any(|candidate| candidate.as_str().split('.').all(|part| part.parse::<u8>().is_ok()))
 }

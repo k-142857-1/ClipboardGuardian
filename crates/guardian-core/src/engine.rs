@@ -7,8 +7,7 @@ use crate::{
 use regex::Regex;
 use std::sync::Arc;
 
-pub type BuiltinMatcher =
-    dyn Fn(&str, &str) -> Result<bool, GuardianError> + Send + Sync + 'static;
+pub type BuiltinMatcher = dyn Fn(&str, &str) -> Result<bool, GuardianError> + Send + Sync + 'static;
 
 #[derive(Debug, Clone)]
 pub struct EngineConfig {
@@ -18,10 +17,7 @@ pub struct EngineConfig {
 
 impl Default for EngineConfig {
     fn default() -> Self {
-        Self {
-            max_scan_bytes: 65_536,
-            regex_max_chars: 16_384,
-        }
+        Self { max_scan_bytes: 65_536, regex_max_chars: 16_384 }
     }
 }
 
@@ -37,9 +33,7 @@ impl RuleEngine {
             rules,
             config: EngineConfig::default(),
             builtin_matcher: Arc::new(|name, _text| {
-                Err(GuardianError::UnsupportedBuiltin {
-                    name: name.to_string(),
-                })
+                Err(GuardianError::UnsupportedBuiltin { name: name.to_string() })
             }),
         }
     }
@@ -201,9 +195,7 @@ mod tests {
     fn exact_match_detects_normalized_text() {
         let engine = RuleEngine::new(vec![rule(
             "exact",
-            RuleMatcher::Exact {
-                value: "secret token".to_string(),
-            },
+            RuleMatcher::Exact { value: "secret token".to_string() },
             ProtectionAction::Mask {
                 preserve_start: 2,
                 preserve_end: 2,
@@ -219,9 +211,7 @@ mod tests {
     fn contains_match_is_case_insensitive_by_default() {
         let engine = RuleEngine::new(vec![rule(
             "contains",
-            RuleMatcher::Contains {
-                value: "api_key".to_string(),
-            },
+            RuleMatcher::Contains { value: "api_key".to_string() },
             ProtectionAction::Notify,
         )]);
 
@@ -233,9 +223,7 @@ mod tests {
     fn regex_match_detects_pattern() {
         let engine = RuleEngine::new(vec![rule(
             "regex",
-            RuleMatcher::Regex {
-                pattern: r"demo-[0-9]{4}".to_string(),
-            },
+            RuleMatcher::Regex { pattern: r"demo-[0-9]{4}".to_string() },
             ProtectionAction::AskUser,
         )]);
 
@@ -247,9 +235,7 @@ mod tests {
     fn invalid_regex_is_reported_without_panic() {
         let engine = RuleEngine::new(vec![rule(
             "bad-regex",
-            RuleMatcher::Regex {
-                pattern: "(".to_string(),
-            },
+            RuleMatcher::Regex { pattern: "(".to_string() },
             ProtectionAction::ClearImmediately,
         )]);
 
@@ -263,16 +249,12 @@ mod tests {
         let engine = RuleEngine::new(vec![
             rule(
                 "notify",
-                RuleMatcher::Contains {
-                    value: "demo".to_string(),
-                },
+                RuleMatcher::Contains { value: "demo".to_string() },
                 ProtectionAction::Notify,
             ),
             rule(
                 "clear",
-                RuleMatcher::Contains {
-                    value: "demo".to_string(),
-                },
+                RuleMatcher::Contains { value: "demo".to_string() },
                 ProtectionAction::ClearImmediately,
             ),
         ]);
@@ -285,9 +267,7 @@ mod tests {
     fn disabled_rule_does_not_trigger() {
         let mut disabled = rule(
             "disabled",
-            RuleMatcher::Contains {
-                value: "demo".to_string(),
-            },
+            RuleMatcher::Contains { value: "demo".to_string() },
             ProtectionAction::ClearImmediately,
         );
         disabled.enabled = false;
@@ -306,10 +286,8 @@ mod tests {
 
     #[test]
     fn overlong_text_returns_notify_without_preview() {
-        let engine = RuleEngine::new(Vec::new()).with_config(EngineConfig {
-            max_scan_bytes: 8,
-            regex_max_chars: 8,
-        });
+        let engine = RuleEngine::new(Vec::new())
+            .with_config(EngineConfig { max_scan_bytes: 8, regex_max_chars: 8 });
         let decision = engine.scan(&ClipboardItem::text("this text is intentionally too long"));
         assert_eq!(decision.action, ProtectionAction::Notify);
         assert!(decision.allowed);
@@ -338,9 +316,7 @@ mod tests {
         let sensitive = "demo-secret-value-123456";
         let engine = RuleEngine::new(vec![rule(
             "secret",
-            RuleMatcher::Contains {
-                value: "secret".to_string(),
-            },
+            RuleMatcher::Contains { value: "secret".to_string() },
             ProtectionAction::Mask {
                 preserve_start: 2,
                 preserve_end: 2,
@@ -357,9 +333,7 @@ mod tests {
     fn builtin_matcher_can_be_injected() {
         let engine = RuleEngine::new(vec![rule(
             "builtin",
-            RuleMatcher::Builtin {
-                name: "demo_builtin".to_string(),
-            },
+            RuleMatcher::Builtin { name: "demo_builtin".to_string() },
             ProtectionAction::Notify,
         )])
         .with_builtin_matcher(|name, text| Ok(name == "demo_builtin" && text.contains("demo")));

@@ -19,7 +19,8 @@ Clipboard Guardian 是一个跨平台剪贴板安全保护器原型。项目使�
 - `ProtectionCoordinator`：统一完成读取、扫描以及立即动作的编排；Mask、Replace、ClearImmediately 可通过任意实现了 `ClipboardAdapter` 的适配器执行。
 - Tauri 命令：`scan_text`、`get_default_rules`、`validate_rule`、`get_platform_capabilities`。
 - React 中文界面：概览、规则、历史和设置页面；浏览器模式使用明确标记的本地演示数据。
-- Kotlin 和 Swift 移动端适配骨架。
+- 自定义规则新增、编辑、启停和删除；规则配置保存在用户下载目录，扫描时由 Rust 再次校验。
+- 首次启动用户协议阻断、侧栏重新查看和撤回同意入口。
 
 尚未实现：
 
@@ -27,8 +28,8 @@ Clipboard Guardian 是一个跨平台剪贴板安全保护器原型。项目使�
 - 系统托盘、系统通知、用户确认窗口和延时清除调度器。
 - `ClearAfter` 的定时执行与“剪贴板已变化则取消清除”保护。
 - 程序自身写入剪贴板后的循环触发防护。
-- 设置、自定义规则和历史元数据的持久化。
-- Rules 页面中的自定义规则编辑，History 页面中的真实事件，Settings 页面与 Rust 配置的双向同步。
+- 设置和历史元数据的持久化。
+- History 页面中的真实事件，Settings 页面与 Rust 配置的双向同步。
 - Android/iOS 原生插件与 Rust 核心的实际桥接。
 - 安装包图标、代码签名、发布流水线和多平台真机验收。
 
@@ -95,9 +96,7 @@ Allow < Notify < AskUser < Mask < Replace < ClearAfter < ClearImmediately
 | --- | --- |
 | `apps/` | 可运行应用。目前包含 Tauri 2 + React 客户端和对应的 Rust 后端入口。 |
 | `crates/` | Rust 业务模块，分别承担核心模型与规则、默认规则、平台抽象、服务编排和存储模型职责。 |
-| `plugins/` | Android 与 iOS 原生桥接骨架；当前尚未与 Rust 核心实际接通。 |
 | `schemas/` | 自定义规则和配置的 JSON Schema。 |
-| `tests/` | 仓库级测试夹具和跨模块集成测试预留目录。 |
 
 ### 生成内容
 
@@ -160,17 +159,18 @@ npm run build
 Tauri 打包：
 
 ```bash
-npm --workspace apps/guardian-ui run tauri build
+npm --workspace apps/guardian-ui run tauri -- build --bundles nsis
 ```
 
 本次实现环境的验证状态：
 
 - `npm run typecheck`：通过。
 - `npm run build`：通过。
-- `cargo fmt --check`：未执行，当前环境找不到 `cargo`。
-- `cargo check --workspace`：未执行，当前环境找不到 `cargo` 和 `rustc`。
-- `cargo test --workspace`：未执行，原因同上。
-- Tauri 桌面构建：未执行，因为 Rust 工具链缺失。
+- `cargo fmt --check`：通过。
+- `cargo check --workspace`：通过。
+- `cargo test --workspace`：通过，共 26 个单元测试。
+- Tauri Windows release EXE：构建并启动验证通过。
+- Tauri NSIS 单文件安装程序：构建通过。
 
 ## 自定义规则示例
 
@@ -200,3 +200,32 @@ npm --workspace apps/guardian-ui run tauri build
 ```
 
 正则规则必须声明最大扫描长度。虽然 Rust `regex` crate 避免了传统回溯型正则的许多灾难性回溯问题，项目仍然限制扫描长度，避免单条规则造成过高资源消耗。
+
+## 用户协议和本地数据
+
+首次打开程序时必须阅读并明确同意用户协议，未同意时扫描和规则界面不会加载。用户可以从侧栏重新查看协议或撤回同意。
+
+程序不会保存或上传被扫描的剪贴板原文。程序只在以下明文 JSON 文件中保存必要配置：
+
+`下载/Clipboard Guardian/guardian-data.json`
+
+- 已同意的协议版本号。
+- 用户主动创建的自定义规则配置。
+
+自定义规则可能包含匹配文本，因此不应直接写入真实密码、私钥或账号。该文件位置透明、便于用户查看、备份或删除，但它没有加密，不能当作秘密存储。删除该文件会清除协议状态和自定义规则。浏览器预览模式只把这些数据保存在当前页面内存中，刷新页面后即清除，不使用 `localStorage`。
+
+## Windows 打包
+
+生成应用图标：
+
+```bash
+npm --workspace apps/guardian-ui run tauri -- icon app-icon.svg
+```
+
+生成一个可分发的 NSIS 安装程序：
+
+```bash
+npm --workspace apps/guardian-ui run tauri -- build --bundles nsis
+```
+
+Tauri 原始产物生成在 `target/release/`，交付用 EXE 和安装程序会复制到根目录的 `release/`。该目录被 Git 忽略，可以删除并随时重新构建。未签名的本地测试版本可能触发 Windows SmartScreen 提示。

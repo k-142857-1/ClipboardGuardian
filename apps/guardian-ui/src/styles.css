@@ -19,7 +19,8 @@ body {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
@@ -97,6 +98,21 @@ button {
 .nav-tabs button.active {
   color: #102016;
   background: #b9f4ce;
+}
+
+.sidebar-link {
+  margin-top: auto;
+  border: 1px solid #506158;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #dfe9e2;
+  background: transparent;
+  text-align: left;
+}
+
+.sidebar-link:hover {
+  border-color: #7dd3a7;
+  color: #7dd3a7;
 }
 
 .content-shell {
@@ -178,7 +194,9 @@ textarea {
 }
 
 .primary-button,
-.secondary-button {
+.secondary-button,
+.danger-button,
+.text-button {
   min-height: 40px;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -201,6 +219,24 @@ textarea {
   border-color: #9db2a4;
   color: #263a2e;
   background: #ffffff;
+}
+
+.danger-button {
+  border-color: #e3a4a0;
+  color: #8a2424;
+  background: #fff7f6;
+}
+
+.text-button {
+  border-color: transparent;
+  color: #4c5e53;
+  background: transparent;
+}
+
+.small-button {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
 }
 
 .status-badge {
@@ -280,6 +316,15 @@ textarea {
   gap: 12px;
 }
 
+.rule-table--editable {
+  min-width: 880px;
+}
+
+.rule-table--editable .rule-table__head,
+.rule-table--editable .rule-row {
+  grid-template-columns: minmax(280px, 1fr) 100px 80px 110px 150px;
+}
+
 .rule-table__head {
   padding-bottom: 12px;
   color: #56635b;
@@ -294,6 +339,184 @@ textarea {
 
 .rule-row p {
   margin: 4px 0 0;
+}
+
+.compact-heading {
+  margin-bottom: 12px;
+}
+
+.rule-empty-state {
+  border-top: 1px solid #e2e9e4;
+  padding-top: 18px;
+}
+
+.status-button {
+  width: fit-content;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.row-actions,
+.editor-actions,
+.agreement-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.rule-editor {
+  display: grid;
+  gap: 18px;
+}
+
+.rule-id {
+  max-width: 360px;
+  overflow: hidden;
+  color: #66736b;
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.field {
+  display: grid;
+  gap: 7px;
+  color: #34483b;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.field--wide {
+  grid-column: 1 / -1;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  border: 1px solid #b9c4bd;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #18221d;
+  background: #fbfcfb;
+  font-weight: 400;
+}
+
+.field textarea {
+  min-height: 76px;
+}
+
+.check-field,
+.agreement-confirmation {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #34483b;
+}
+
+.check-field input,
+.agreement-confirmation input {
+  width: 19px;
+  height: 19px;
+  accent-color: #22734d;
+}
+
+.validation-summary {
+  border: 1px solid #edb8b5;
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #7f1d1d;
+  background: #fff4f3;
+}
+
+.validation-summary ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.agreement-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(10, 20, 14, 0.72);
+  backdrop-filter: blur(4px);
+}
+
+.agreement-dialog {
+  display: grid;
+  width: min(720px, 100%);
+  max-height: calc(100vh - 48px);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  gap: 18px;
+  overflow: hidden;
+  border: 1px solid #cbd8cf;
+  border-radius: 12px;
+  padding: 24px;
+  color: #17201a;
+  background: #ffffff;
+  box-shadow: 0 24px 70px rgba(7, 17, 11, 0.32);
+}
+
+.agreement-dialog h2,
+.agreement-dialog h3,
+.agreement-dialog p {
+  margin-top: 0;
+}
+
+.agreement-dialog header p:last-child {
+  margin-bottom: 0;
+  color: #59685f;
+}
+
+.agreement-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid #e0e7e2;
+  padding: 16px 4px;
+  line-height: 1.65;
+}
+
+.agreement-content h3 {
+  margin-bottom: 7px;
+  font-size: 16px;
+}
+
+.agreement-content ul {
+  margin: 0 0 18px;
+  padding-left: 22px;
+}
+
+.agreement-gate {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+  background: #18221d;
+}
+
+.agreement-declined {
+  display: grid;
+  width: min(460px, 100%);
+  justify-items: start;
+  gap: 14px;
+}
+
+.agreement-declined h1,
+.agreement-declined p {
+  margin: 0;
 }
 
 .history-list {
@@ -333,6 +556,20 @@ textarea {
   accent-color: #22734d;
 }
 
+.toast-error {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 30;
+  max-width: min(420px, calc(100vw - 40px));
+  border: 1px solid #e1a7a7;
+  border-radius: 10px;
+  background: #fff4f4;
+  box-shadow: 0 10px 30px rgb(67 20 20 / 16%);
+  color: #8a2525;
+  padding: 12px 16px;
+}
+
 @media (max-width: 880px) {
   .app-shell {
     grid-template-columns: 1fr;
@@ -356,8 +593,13 @@ textarea {
 
   .summary-grid,
   .settings-grid,
-  .result-grid {
+  .result-grid,
+  .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .field--wide {
+    grid-column: auto;
   }
 
   .page-header,
@@ -368,5 +610,40 @@ textarea {
 
   .history-row {
     grid-template-columns: 1fr;
+  }
+
+  .agreement-backdrop {
+    padding: 10px;
+  }
+
+  .agreement-dialog {
+    max-height: calc(100vh - 20px);
+    padding: 18px;
+  }
+
+  .agreement-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+}
+
+@media (max-height: 700px) {
+  .agreement-backdrop {
+    padding: 8px;
+  }
+
+  .agreement-dialog {
+    max-height: calc(100vh - 16px);
+    gap: 10px;
+    padding: 14px 18px;
+  }
+
+  .agreement-dialog header p:last-child {
+    margin-bottom: 0;
+    font-size: 13px;
+  }
+
+  .agreement-content {
+    padding-block: 10px;
   }
 }

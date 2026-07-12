@@ -5,6 +5,4 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-guardian-core.workspace = true
 serde.workspace = true
-thiserror.workspace = true

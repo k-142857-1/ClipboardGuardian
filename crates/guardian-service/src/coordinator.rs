@@ -80,11 +80,7 @@ where
             ProtectionAction::Allow => Ok(ActionExecution::NoChange),
             ProtectionAction::Notify => Ok(ActionExecution::NotificationRequired),
             ProtectionAction::AskUser => Ok(ActionExecution::UserConfirmationRequired),
-            ProtectionAction::Mask {
-                preserve_start,
-                preserve_end,
-                replacement,
-            } => {
+            ProtectionAction::Mask { preserve_start, preserve_end, replacement } => {
                 let source = item.text.as_deref().ok_or(CoordinatorError::TextRequired)?;
                 let masked = mask_text(source, *preserve_start, *preserve_end, replacement);
                 self.adapter.write(&ClipboardItem::text(masked))?;
@@ -134,9 +130,7 @@ mod tests {
             description: None,
             enabled: true,
             priority: 100,
-            matcher: RuleMatcher::Contains {
-                value: "demo-secret".to_string(),
-            },
+            matcher: RuleMatcher::Contains { value: "demo-secret".to_string() },
             conditions: RuleConditions::default(),
             action,
             risk_level: RiskLevel::High,
@@ -157,9 +151,7 @@ mod tests {
     #[test]
     fn clear_immediately_removes_the_current_item() {
         let adapter = MockClipboardAdapter::new();
-        adapter
-            .write(&ClipboardItem::text("demo-secret-value"))
-            .expect("seed mock clipboard");
+        adapter.write(&ClipboardItem::text("demo-secret-value")).expect("seed mock clipboard");
         let service = coordinator(adapter.clone(), ProtectionAction::ClearImmediately);
 
         let outcome = service.process_current().expect("process clipboard");
@@ -195,10 +187,7 @@ mod tests {
         let adapter = MockClipboardAdapter::new();
         let item = ClipboardItem::text("demo-secret-value");
         adapter.write(&item).expect("seed mock clipboard");
-        let service = coordinator(
-            adapter.clone(),
-            ProtectionAction::ClearAfter { seconds: 15 },
-        );
+        let service = coordinator(adapter.clone(), ProtectionAction::ClearAfter { seconds: 15 });
 
         let outcome = service.process_current().expect("process clipboard");
 
